@@ -1,0 +1,23 @@
+[Unit]
+Description=Klipper Fleet Manager
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/klipper-fleet-manager
+# .env also feeds uvicorn, e.g. FORWARDED_ALLOW_IPS for a reverse proxy
+EnvironmentFile=-/opt/klipper-fleet-manager/.env
+ExecStart=/opt/klipper-fleet-manager/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8080
+Restart=on-failure
+RestartSec=5
+# no root needed: the app only talks HTTP to the printers
+User=kfm
+Group=kfm
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/klipper-fleet-manager/data
+
+[Install]
+WantedBy=multi-user.target

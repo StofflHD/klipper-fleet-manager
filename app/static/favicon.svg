@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="KFM">
+  <title>KFM – Klipper Fleet Manager</title>
+  <defs>
+    <linearGradient id="kfm-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0773a"/>
+      <stop offset="1" stop-color="#a8380f"/>
+    </linearGradient>
+  </defs>
+  <!-- squircle tile (shared design of all apps) -->
+  <path d="M32 2C8 2 2 8 2 32s6 30 30 30 30-6 30-30S56 2 32 2Z" fill="url(#kfm-bg)"/>
+  <!-- hotend + nozzle -->
+  <rect x="22" y="11" width="20" height="12" rx="3" fill="#fbf9f6"/>
+  <path d="M26 23h12l-4 7h-4z" fill="#fbf9f6"/>
+  <!-- printed layers, the top one being laid down -->
+  <rect x="14" y="44" width="36" height="5" rx="2.5" fill="#fbf9f6"/>
+  <rect x="17" y="37" width="30" height="5" rx="2.5" fill="#fbf9f6" opacity=".85"/>
+  <rect x="20" y="31" width="12" height="4" rx="2" fill="#fbf9f6" opacity=".7"/>
+</svg>

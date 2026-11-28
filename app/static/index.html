@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Klipper Fleet Manager</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/theme.js"></script>
+  <script src="/static/i18n.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 class="brand"><img src="/static/logo.svg" alt="" width="36" height="36"> Klipper Fleet Manager</h1>
+      <p id="notice" class="muted"></p>
+    </div>
+    <div class="header-actions">
+      <button id="btn-upload" class="primary" data-i18n="upload.button">Upload G-code</button>
+      <button id="btn-add" data-i18n="printer.add">Add printer</button>
+      <div class="menu">
+        <button id="menu-toggle" class="menu-toggle" aria-haspopup="true" aria-expanded="false" data-i18n-aria="menu.open">☰</button>
+        <div id="menu-panel" class="menu-panel" role="menu" hidden>
+          <span id="menu-user" class="menu-label"></span>
+          <div class="menu-label" data-i18n="menu.theme">Theme</div>
+          <button role="menuitemradio" data-theme-choice="" data-i18n="menu.theme_system">System</button>
+          <button role="menuitemradio" data-theme-choice="light" data-i18n="menu.theme_light">Light</button>
+          <button role="menuitemradio" data-theme-choice="dark" data-i18n="menu.theme_dark">Dark</button>
+          <hr>
+          <div class="menu-label" data-i18n="menu.language">Language</div>
+          <div id="menu-langs" class="menu-group"></div>
+          <hr>
+          <div id="menu-account" class="menu-group">
+            <button id="btn-password" role="menuitem" data-i18n="menu.password">Change password</button>
+            <button id="btn-logout" role="menuitem" data-i18n="menu.logout">Log out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="summary" id="summary"></section>
+
+    <div class="toolbar">
+      <div class="seg" id="filter" role="group" data-i18n-aria="filter.label">
+        <button data-filter="all" aria-pressed="true" data-i18n="filter.all">All</button>
+        <button data-filter="active" aria-pressed="false" data-i18n="filter.active">Printing</button>
+        <button data-filter="idle" aria-pressed="false" data-i18n="filter.idle">Ready</button>
+        <button data-filter="problem" aria-pressed="false" data-i18n="filter.problem">Problems</button>
+      </div>
+      <span class="spacer"></span>
+      <button id="btn-pause-all" data-i18n="fleet.pause_all">Pause all</button>
+      <button id="btn-estop-all" class="danger" data-i18n="fleet.estop_all">Emergency stop all</button>
+    </div>
+
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" hidden>
+      <img src="/static/logo.svg" alt="" width="64" height="64">
+      <p data-i18n="empty.text">No printers yet. Add your first Klipper printer with its Moonraker/Fluidd address.</p>
+      <button class="primary" id="btn-add-empty" data-i18n="printer.add">Add printer</button>
+    </div>
+
+    <div class="section-head">
+      <h2 data-i18n="history.title">Recent prints</h2>
+      <button id="btn-history" data-i18n="history.refresh">Refresh</button>
+    </div>
+    <div class="table-wrap">
+      <table class="responsive">
+        <thead><tr>
+          <th data-i18n="history.printer">Printer</th>
+          <th data-i18n="history.file">File</th>
+          <th data-i18n="history.status">Status</th>
+          <th data-i18n="history.duration">Duration</th>
+          <th data-i18n="history.filament">Filament</th>
+          <th data-i18n="history.ended">Ended</th>
+        </tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span id="version"></span> · © 2026 StofflHD
+  </footer>
+
+  <!-- printer detail -->
+  <dialog id="detail-dialog" class="wide">
+    <div class="dialog-head">
+      <h3 id="detail-title"></h3>
+      <div class="dialog-head-actions">
+        <a id="detail-webui" class="button-link" target="_blank" rel="noopener" data-i18n="detail.open_webui">Open Fluidd</a>
+        <button id="detail-edit" data-i18n="printer.edit">Edit</button>
+        <button data-close aria-label="Close">✕</button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="control" aria-selected="true" data-i18n="detail.tab_control">Control</button>
+      <button role="tab" data-tab="files" aria-selected="false" data-i18n="detail.tab_files">Files</button>
+      <button role="tab" data-tab="console" aria-selected="false" data-i18n="detail.tab_console">Console</button>
+      <button role="tab" data-tab="history" aria-selected="false" data-i18n="detail.tab_history">History</button>
+    </nav>
+
+    <section class="tab" data-panel="control">
+      <div class="detail-grid">
+        <div class="cam-large"><img id="detail-cam" alt=""><span id="detail-cam-none" class="muted" data-i18n="detail.no_cam">No webcam</span></div>
+        <div class="detail-side">
+          <div id="detail-state" class="detail-state"></div>
+          <div class="heater-ctl">
+            <label><span data-i18n="temp.extruder">Hotend</span> <b id="d-ext"></b>
+              <span class="inline-form"><input id="d-ext-target" type="number" min="0" max="400" step="1" inputmode="numeric">
+              <button data-heater="extruder" data-i18n="temp.set">Set</button>
+              <button data-heater-off="extruder" data-i18n="temp.off">Off</button></span>
+            </label>
+            <label><span data-i18n="temp.bed">Bed</span> <b id="d-bed"></b>
+              <span class="inline-form"><input id="d-bed-target" type="number" min="0" max="200" step="1" inputmode="numeric">
+              <button data-heater="heater_bed" data-i18n="temp.set">Set</button>
+              <button data-heater-off="heater_bed" data-i18n="temp.off">Off</button></span>
+            </label>
+            <div class="presets" id="presets">
+              <button data-preset="pla">PLA 210/60</button>
+              <button data-preset="petg">PETG 240/80</button>
+              <button data-preset="abs">ABS 255/105</button>
+            </div>
+          </div>
+          <div class="factor-ctl">
+            <label><span data-i18n="detail.speed">Speed</span>
+              <span class="inline-form"><input id="d-speed" type="number" min="10" max="300" step="5"> %
+              <button data-factor="speed" data-i18n="temp.set">Set</button></span></label>
+            <label><span data-i18n="detail.flow">Flow</span>
+              <span class="inline-form"><input id="d-flow" type="number" min="50" max="200" step="1"> %
+              <button data-factor="flow" data-i18n="temp.set">Set</button></span></label>
+          </div>
+          <div class="btn-row">
+            <button data-act="home" data-i18n="act.home">Home all</button>
+            <button data-act="pause" data-i18n="act.pause">Pause</button>
+            <button data-act="resume" data-i18n="act.resume">Resume</button>
+            <button data-act="cancel" class="danger" data-i18n="act.cancel">Cancel</button>
+          </div>
+          <div class="btn-row">
+            <button data-act="firmware_restart" data-i18n="act.firmware_restart">Firmware restart</button>
+            <button data-act="estop" class="primary danger" data-i18n="act.estop">Emergency stop</button>
+          </div>
+          <p id="detail-info" class="muted"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" data-panel="files" hidden>
+      <div class="tab-bar">
+        <input id="file-filter" type="search" data-i18n-placeholder="files.filter" placeholder="Filter">
+        <button id="file-upload-here" data-i18n="files.upload_here">Upload here</button>
+        <button id="file-reload" data-i18n="history.refresh">Refresh</button>
+      </div>
+      <div class="table-wrap flush"><table class="responsive files">
+        <thead><tr><th></th><th data-i18n="history.file">File</th><th data-i18n="files.size">Size</th><th data-i18n="files.modified">Modified</th><th></th></tr></thead>
+        <tbody id="files"></tbody>
+      </table></div>
+    </section>
+
+    <section class="tab" data-panel="console" hidden>
+      <pre id="console" class="console"></pre>
+      <form id="console-form" class="console-form">
+        <input id="console-input" autocomplete="off" spellcheck="false" placeholder="G28 / M105 / QUERY_PROBE …">
+        <button class="primary" type="submit" data-i18n="console.send">Send</button>
+      </form>
+    </section>
+
+    <section class="tab" data-panel="history" hidden>
+      <div class="table-wrap flush"><table class="responsive">
+        <thead><tr><th data-i18n="history.file">File</th><th data-i18n="history.status">Status</th><th data-i18n="history.duration">Duration</th><th data-i18n="history.filament">Filament</th><th data-i18n="history.ended">Ended</th></tr></thead>
+        <tbody id="p-history"></tbody>
+      </table></div>
+    </section>
+  </dialog>
+
+  <!-- add / edit printer -->
+  <dialog id="printer-dialog">
+    <div class="dialog-head"><h3 id="printer-dialog-title"></h3><button data-close aria-label="Close">✕</button></div>
+    <form id="printer-form">
+      <label><span data-i18n="printer.name">Name</span><input name="name" required maxlength="60" placeholder="Voron 2.4"></label>
+      <label><span data-i18n="printer.url">Address (Fluidd or Moonraker)</span><input name="url" required maxlength="300" placeholder="http://192.168.1.50"></label>
+      <p class="muted" data-i18n="printer.url_hint">Same address you open Fluidd with, or http://IP:7125 for Moonraker directly.</p>
+      <label><span data-i18n="printer.api_key">API key (optional)</span><input name="api_key" maxlength="200" autocomplete="off"></label>
+      <p class="muted" id="printer-key-hint" data-i18n="printer.api_key_hint">Only needed if Moonraker does not trust this container's IP ([authorization] trusted_clients).</p>
+      <label><span data-i18n="printer.webcam">Webcam snapshot URL (optional)</span><input name="webcam" maxlength="500" placeholder="/webcam/?action=snapshot"></label>
+      <p class="muted" data-i18n="printer.webcam_hint">Empty = the camera configured in Fluidd.</p>
+      <p id="printer-msg" class="muted" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" id="printer-delete" class="danger" data-i18n="printer.delete">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" id="printer-test" data-i18n="printer.test">Test connection</button>
+        <button class="primary" type="submit" data-i18n="printer.save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- upload -->
+  <dialog id="upload-dialog">
+    <div class="dialog-head"><h3 data-i18n="upload.title">Upload G-code</h3><button data-close aria-label="Close">✕</button></div>
+    <form id="upload-form">
+      <label class="drop" id="drop"><span data-i18n="upload.pick">Choose a .gcode file or drop it here</span>
+        <input type="file" name="file" accept=".gcode,.g,.gco,.bgcode" required>
+        <b id="upload-name"></b>
+      </label>
+      <div class="dialog-section" data-i18n="upload.targets">Printers</div>
+      <div id="upload-targets" class="targets"></div>
+      <label class="check"><input type="checkbox" name="start"> <span data-i18n="upload.start">Start printing right away (only idle printers)</span></label>
+      <progress id="upload-progress" max="100" value="0" hidden></progress>
+      <ul id="upload-results" class="results"></ul>
+      <div class="dialog-actions">
+        <button type="button" data-close data-i18n="dialog.close">Close</button>
+        <button class="primary" type="submit" id="upload-submit" data-i18n="upload.send">Upload</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- confirm -->
+  <dialog id="ask-dialog">
+    <div class="dialog-head"><h3 id="ask-title"></h3></div>
+    <form method="dialog">
+      <p id="ask-text"></p>
+      <div class="dialog-actions">
+        <button value="no" data-i18n="dialog.cancel">Cancel</button>
+        <button value="yes" class="primary" id="ask-yes">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- password -->
+  <dialog id="pw-dialog">
+    <div class="dialog-head"><h3 data-i18n="menu.password">Change password</h3><button data-close aria-label="Close">✕</button></div>
+    <form id="pw-form">
+      <label><span data-i18n="pw.current">Current password</span><input name="current" type="password" autocomplete="current-password" required></label>
+      <label><span data-i18n="pw.new">New password (min. 8)</span><input name="new" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label><span data-i18n="pw.repeat">Repeat</span><input name="repeat" type="password" minlength="8" autocomplete="new-password" required></label>
+      <p id="pw-msg" class="muted" role="status"></p>
+      <div class="dialog-actions"><button class="primary" type="submit" data-i18n="printer.save">Save</button></div>
+    </form>
+  </dialog>
+
+  <div id="toasts" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
